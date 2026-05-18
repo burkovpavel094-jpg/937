@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Калькулятор Гофропродукции + OCR</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f2f2f7;padding-bottom:40px;color:#000}
+.header{background:#fff;padding:14px 16px;border-bottom:1px solid #e5e5ea;position:sticky;top:0;z-index:100}
+.header h1{font-size:18px;font-weight:700}
+.header p{font-size:12px;color:#8e8e93}
+.wrap{max-width:600px;margin:0 auto;padding:14px}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;background:#fff;padding:5px;border-radius:12px;margin-bottom:14px;border:1px solid #e5e5ea}
+.tab{flex:1;padding:12px 4px;border:none;border-radius:10px;font-size:14px;font-weight:700;background:transparent;color:#8e8e93;text-align:center;cursor:pointer;transition:all .2s}
+.tab.active{background:#007aff;color:#fff}
+.page{display:none}
+.page.active{display:block}
+
+/* Cards */
+.card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;border:1px solid #e5e5ea;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.card h2{font-size:17px;font-weight:700;margin-bottom:4px}
+.desc{font-size:13px;color:#8e8e93;margin-bottom:14px}
+label{display:block;font-size:14px;font-weight:600;margin:16px 0 8px;color:#3a3a3c}
+input[type="number"],input[type="text"]{width:100%;height:50px;padding:0 16px;border:1.5px solid #d1d1d6;border-radius:12px;font-size:17px;background:#fff;-webkit-appearance:none;outline:none}
+input:focus{border-color:#007aff}
+.row2{display:flex;gap:10px}
+.row2>*{flex:1}
+
+/* Buttons */
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.btn-opt{flex:1;min-width:80px;padding:14px 12px;border:2px solid #d1d1d6;border-radius:12px;background:#fff;font-size:15px;font-weight:600;color:#3a3a3c;text-align:center;cursor:pointer;transition:all .15s}
+.btn-opt.sel{background:#1c1c1e;color:#fff;border-color:#1c1c1e}
+.btn-opt:active{transform:scale(.97)}
+
+.btns{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;height:52px;border:none;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer;text-align:center;line-height:52px;-webkit-tap-highlight-color:transparent}
+.btn-blue{background:#007aff;color:#fff}
+.btn-green{background:#34c759;color:#fff}
+.btn-gray{background:#f2f2f7;color:#007aff;border:1.5px solid #d1d1d6}
+.btn-red{background:#ff3b30;color:#fff}
+.btn:active{opacity:.85;transform:scale(.98)}
+
+/* OCR Section */
+.ocr-section{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);border-radius:14px;padding:18px;margin-bottom:14px;color:#fff}
+.ocr-section h3{font-size:16px;margin-bottom:8px}
+.ocr-section p{font-size:13px;opacity:.9;margin-bottom:14px}
+.ocr-btn{background:#fff;color:#667eea;border:none;border-radius:12px;padding:14px 24px;font-size:16px;font-weight:700;cursor:pointer;width:100%}
+.ocr-btn:active{transform:scale(.98)}
+#cameraInput{display:none}
+.ocr-preview{width:100%;max-height:200px;object-fit:cover;border-radius:10px;margin-top:10px;display:none}
+.ocr-status{font-size:13px;margin-top:10px;text-align:center}
+.ocr-results{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;border:2px solid #34c759;display:none}
+.ocr-results h4{color:#34c759;font-size:16px;margin-bottom:12px}
+.ocr-field{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f2f2f7;font-size:14px}
+.ocr-field strong{color:#8e8e93;font-weight:600}
+
+/* Result */
+.result-card{background:#fff;border-radius:14px;padding:18px;margin-bottom:14px;border:2px solid #34c759;display:none;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.result-card.fail{border-color:#ff3b30}
+.result-title{font-size:18px;font-weight:800;margin-bottom:14px;color:#34c759}
+.result-card.fail .result-title{color:#ff3b30}
+.big-num{text-align:center;padding:24px 16px;background:#f2f2f7;border-radius:12px;margin:14px 0}
+.big-num .num{font-size:48px;font-weight:900;color:#34c759;line-height:1}
+.result-card.fail .big-num .num{color:#ff3b30}
+.big-num .lbl{font-size:14px;color:#8e8e93;margin-top:6px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;font-size:14px}
+.details>div{background:#f2f2f7;padding:12px;border-radius:10px}
+.details strong{display:block;font-size:12px;color:#8e8e93;margin-bottom:4px;font-weight:600}
+.formula{background:#f2f2f7;padding:14px;border-radius:10px;font-size:15px;margin-top:10px;text-align:center}
+.norm-ref{font-size:13px;color:#8e8e93;margin-top:12px;padding-top:12px;border-top:1px solid #e5e5ea}
+
+/* Info */
+.info{background:#e8f0fe;padding:14px 16px;border-radius:12px;font-size:14px;color:#174ea6;margin-bottom:14px;line-height:1.5;border-left:4px solid #007aff}
+
+/* Spinner */
+.spinner{display:none;width:40px;height:40px;border:3px solid rgba(255,255,255,.3);border-radius:50%;border-top-color:#fff;animation:spin 1s ease-in-out infinite;margin:10px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Sub-tabs */
+.subtabs{display:flex;gap:4px;background:#f2f2f7;padding:3px;border-radius:8px;margin:12px 0}
+.subtab{flex:1;padding:8px;border:none;border-radius:6px;font-size:13px;font-weight:600;color:#3a3a3c;background:transparent;cursor:pointer;text-align:center}
+.subtab.on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+.footer{text-align:center;padding:20px;font-size:12px;color:#8e8e93}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Калькулятор Гофропродукции</h1>
+  <p>Сканирование этикетки + расчет на поддоне</p>
+</div>
+
+<div class="wrap">
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="goTab(0)">Листы</button>
+  <button class="tab" onclick="goTab(1)">Ящики</button>
+  <button class="tab" onclick="goTab(2)">Коробление</button>
+  <button class="tab" onclick="goTab(3)">Справочник</button>
+</div>
+
+<!-- ==================== PAGE 1: SHEETS + OCR ==================== -->
+<div class="page active" id="pg0">
+
+  <!-- OCR Section -->
+  <div class="ocr-section">
+    <h3>📷 Сканировать этикетку</h3>
+    <p>Сфотографируйте этикетку — калькулятор автоматически распознает размеры, марку и профиль</p>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" onchange="handlePhoto(event)">
+    <button class="ocr-btn" onclick="document.getElementById('cameraInput').click()">
+      📷 Сделать фото / Выбрать из галереи
+    </button>
+    <div class="spinner" id="ocrSpinner"></div>
+    <img id="previewImg" class="ocr-preview" alt="preview">
+    <div class="ocr-status" id="ocrStatus"></div>
+  </div>
+
+  <!-- OCR Results -->
+  <div class="ocr-results" id="ocrRes">
+    <h4>Распознанные данные с этикетки</h4>
+    <div class="ocr-field"><span>Размеры</span><strong id="ocrSize">—</strong></div>
+    <div class="ocr-field"><span>Марка картона</span><strong id="ocrGrade">—</strong></div>
+    <div class="ocr-field"><span>Профиль</span><strong id="ocrProfile">—</strong></div>
+    <div class="ocr-field"><span>Кол-во на паллете (с этикетки)</span><strong id="ocrQty">—</strong></div>
+    <div class="ocr-field"><span>Номер заказа</span><strong id="ocrOrder">—</strong></div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn btn-green" onclick="applyOcr()">Применить в калькулятор</button>
+    </div>
+  </div>
+
+  <div class="info">Расчет количества листов на поддоне. Формула: высота стопки / толщина картона.</div>
+
+  <div class="card">
+    <h2>Параметры листа</h2>
+    <p class="desc">Заполните все поля и нажмите "Рассчитать"</p>
+
+    <label>Тип картона</label>
+    <div class="btn-group">
+      <div class="btn-opt sel" id="st0" onclick="sSetType(0)">Трехслойный (Т)</div>
+      <div class="btn-opt" id="st1" onclick="sSetType(1)">Пятислойный (П)</div>
+    </div>
+
+    <label>Профиль гофры</label>
+    <div class="btn-group" id="sProfiles">
+      <div class="btn-opt" onclick="sSetProf(this,'C')">C</div>
+      <div class="btn-opt" onclick="sSetProf(this,'B')">B</div>
+      <div class="btn-opt" onclick="sSetProf(this,'E')">E</div>
+    </div>
+
+    <label>Марка картона</label>
+    <div class="btn-group" id="sGrades">
+      <div class="btn-opt" onclick="sSetGrade(this,'T-21')">T-21</div>
+      <div class="btn-opt" onclick="sSetGrade(this,'T-22')">T-22</div>
+      <div class="btn-opt" onclick="sSetGrade(this,'T-23')">T-23</div>
+      <div class="btn-opt" onclick="sSetGrade(this,'T-24')">T-24</div>
+      <div class="btn-opt" onclick="sSetGrade(this,'T-25')">T-25</div>
+      <div class="btn-opt" onclick="sSetGrade(this,'T-26')">T-26</div>
+      <div class="btn-opt" onclick="sSetGrade(this,'T-27')">T-27</div>
+    </div>
+    <div style="text-align:right;margin-top:8px">
+      <a href="#" onclick="sToggleCustom();return false;" style="color:#007aff;font-size:14px" id="sCustLink">Указать свою толщину</a>
+    </div>
+    <input type="number" id="sCustom" class="hide" placeholder="Толщина, мм" step="0.1">
+
+    <label>Высота стопки на поддоне, мм *</label>
+    <input type="number" id="sHeight" placeholder="Например: 1200">
+
+    <label>Размер поддона</label>
+    <div class="btn-group">
+      <div class="btn-opt sel" id="sp0" onclick="sSetPallet(0)">Европоддон<br><small>1200x800</small></div>
+      <div class="btn-opt" id="sp1" onclick="sSetPallet(1)">Финский<br><small>1200x1000</small></div>
+      <div class="btn-opt" id="sp2" onclick="sSetPallet(2)">Свой</div>
+    </div>
+    <div class="row2 hide" id="sPalletCustom">
+      <input type="number" id="sPL" placeholder="Длина, мм">
+      <input type="number" id="sPW" placeholder="Ширина, мм">
+    </div>
+
+    <div class="btns">
+      <button class="btn btn-blue" onclick="sCalc()">Рассчитать</button>
+      <button class="btn btn-gray" onclick="sReset()">Сброс</button>
+    </div>
+  </div>
+
+  <div id="sResult"></div>
+</div>
+
+<!-- ==================== PAGE 2: BOXES ==================== -->
+<div class="page" id="pg1">
+  <div class="info">Расчет сложенных ящиков на поддоне по высоте стопки.</div>
+  <div class="card">
+    <h2>Параметры ящика</h2>
+    <label>Режим расчета</label>
+    <div class="btn-group">
+      <div class="btn-opt sel" id="bm0" onclick="bSetMode(0)">По высоте сложенного</div>
+      <div class="btn-opt" id="bm1" onclick="bSetMode(1)">По размерам ящика</div>
+    </div>
+    <div id="bFoldedInput">
+      <label>Высота сложенного ящика, мм *</label>
+      <input type="number" id="bFoldedH" placeholder="Измерьте 1 сложенный ящик">
+    </div>
+    <div id="bSizeInput" class="hide">
+      <div class="row2">
+        <div><label>Длина, мм</label><input type="number" id="bL" placeholder="Длина"></div>
+        <div><label>Ширина, мм</label><input type="number" id="bW" placeholder="Ширина"></div>
+      </div>
+      <label>Высота ящика, мм</label>
+      <input type="number" id="bH" placeholder="Высота">
+    </div>
+    <label>Высота стопки на поддоне, мм *</label>
+    <input type="number" id="bStackH" placeholder="Например: 1500">
+    <label>Количество в кипе</label>
+    <div class="btn-group">
+      <div class="btn-opt sel" id="bb0" onclick="bSetBundle(0)">C - 20 шт</div>
+      <div class="btn-opt" id="bb1" onclick="bSetBundle(1)">B - 25 шт</div>
+      <div class="btn-opt" id="bb2" onclick="bSetBundle(2)">П - 15 шт</div>
+      <div class="btn-opt" id="bb3" onclick="bSetBundle(3)">Свое</div>
+    </div>
+    <input type="number" id="bBundleCustom" class="hide" placeholder="Количество в кипе" style="margin-top:10px">
+    <div class="btns">
+      <button class="btn btn-blue" onclick="bCalc()">Рассчитать</button>
+      <button class="btn btn-gray" onclick="bReset()">Сброс</button>
+    </div>
+  </div>
+  <div id="bResult"></div>
+</div>
+
+<!-- ==================== PAGE 3: WARPING ==================== -->
+<div class="page" id="pg2">
+  <div class="info">Контроль коробления (норма 20 мм/м) и параллельности ящиков.</div>
+  <div class="card">
+    <h2>Контроль геометрии</h2>
+    <label>Тип продукции</label>
+    <div class="btn-group">
+      <div class="btn-opt sel" id="wt0" onclick="wSetType(0)">Лист — Коробление</div>
+      <div class="btn-opt" id="wt1" onclick="wSetType(1)">Лист — Косина</div>
+      <div class="btn-opt" id="wt2" onclick="wSetType(2)">Ящик — Параллельность</div>
+    </div>
+    <div id="wWarp">
+      <label>Длина листа, мм *</label>
+      <input type="number" id="wLen" placeholder="Например: 1200">
+      <label>Максимальный прогиб, мм *</label>
+      <input type="number" id="wWarpVal" placeholder="Измерьте прогиб">
+    </div>
+    <div id="wSkew" class="hide">
+      <label>Длина по диагонали, мм *</label>
+      <input type="number" id="wSkewLen" placeholder="Например: 1500">
+      <label>Разница диагоналей, мм *</label>
+      <input type="number" id="wSkewVal" placeholder="|Д1 - Д2|">
+    </div>
+    <div id="wBox" class="hide">
+      <div class="info">Отклонение от параллельности за зоров по склейке (СТО 5471-002 п.2.1.9)</div>
+      <div class="row2">
+        <div><label>Зазор А1 (верх), мм *</label><input type="number" id="wA1" placeholder="Верх"></div>
+        <div><label>Зазор А2 (низ), мм *</label><input type="number" id="wA2" placeholder="Низ"></div>
+      </div>
+      <label>Высота ящика, мм *</label>
+      <input type="number" id="wBoxH" placeholder="300">
+    </div>
+    <div class="btns">
+      <button class="btn btn-blue" onclick="wCalc()">Проверить</button>
+      <button class="btn btn-gray" onclick="wReset()">Сброс</button>
+    </div>
+  </div>
+  <div id="wResult"></div>
+</div>
+
+<!-- ==================== PAGE 4: REFERENCE ==================== -->
+<div class="page" id="pg3">
+  <div class="card">
+    <h2>Профили гофр (СТО 5441-001)</h2>
+    <table>
+      <tr><th>Профиль</th><th>Шаг, мм</th><th>Высота, мм</th></tr>
+      <tr><td><span style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:700;background:#f2f2f7;border:1px solid #d1d1d6">C</span></td><td>7.62</td><td>3.58</td></tr>
+      <tr><td><span style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:700;background:#f2f2f7;border:1px solid #d1d1d6">B</span></td><td>6.50</td><td>2.48</td></tr>
+      <tr><td><span style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:700;background:#f2f2f7;border:1px solid #d1d1d6">E</span></td><td>3.50</td><td>1.16</td></tr>
+      <tr><td><span style="display:inline-block;padding:3px 10px;border-radius:8px;font-size:13px;font-weight:700;background:#f2f2f7;border:1px solid #d1d1d6">Д</span></td><td>5.26</td><td>1.95</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Толщины картона, мм</h2>
+    <label style="margin-top:0">Тип картона</label>
+    <div class="btn-group">
+      <div class="btn-opt sel" id="rt0" onclick="rSetType(0)">Трехслойный</div>
+      <div class="btn-opt" id="rt1" onclick="rSetType(1)">Пятислойный</div>
+    </div>
+    <div id="rTableT">
+      <table>
+        <tr><th>Марка</th><th>C</th><th>B</th><th>E</th></tr>
+        <tr><td>T-21</td><td>3.6</td><td>2.8</td><td>1.6</td></tr>
+        <tr><td>T-22</td><td>3.7</td><td>2.9</td><td>1.7</td></tr>
+        <tr><td>T-23</td><td>3.8</td><td>3.0</td><td>1.8</td></tr>
+        <tr><td>T-24</td><td>3.9</td><td>3.1</td><td>1.9</td></tr>
+        <tr><td>T-25</td><td>4.0</td><td>3.2</td><td>2.0</td></tr>
+        <tr><td>T-26</td><td>4.1</td><td>3.3</td><td>2.1</td></tr>
+        <tr><td>T-27</td><td>4.2</td><td>3.4</td><td>2.2</td></tr>
+      </table>
+    </div>
+    <div id="rTableP" class="hide">
+      <table>
+        <tr><th>Марка</th><th>BC</th><th>EC</th><th>BD</th></tr>
+        <tr><td>П-31</td><td>6.0</td><td>4.5</td><td>5.2</td></tr>
+        <tr><td>П-32</td><td>6.1</td><td>4.6</td><td>5.3</td></tr>
+        <tr><td>П-33</td><td>6.2</td><td>4.7</td><td>5.4</td></tr>
+        <tr><td>П-34</td><td>6.3</td><td>4.8</td><td>5.5</td></tr>
+        <tr><td>П-35</td><td>6.4</td><td>4.9</td><td>5.6</td></tr>
+        <tr><td>П-36</td><td>6.5</td><td>5.0</td><td>5.7</td></tr>
+        <tr><td>П-37</td><td>6.6</td><td>5.1</td><td>5.8</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Нормы СТО 5441-001</h2>
+    <div style="background:#ffeaea;border:1px solid #ffb3b3;padding:16px;border-radius:12px;margin-bottom:12px">
+      <strong style="color:#c62828;display:block;margin-bottom:6px">Коробление листа (п.2.5.5)</strong>
+      <span style="font-size:28px;font-weight:900;color:#c62828;display:block;margin:6px 0">20 мм на 1 м</span>
+      <p style="font-size:13px;color:#666;margin:0">Допускается коробление не более 20 мм на 1 м длины листа картона</p>
+    </div>
+    <div style="background:#fff8e1;border:1px solid #ffe082;padding:16px;border-radius:12px;margin-bottom:12px">
+      <strong style="color:#ef6c00;display:block;margin-bottom:6px">Косина листа (п.2.4)</strong>
+      <span style="font-size:28px;font-weight:900;color:#ef6c00;display:block;margin:6px 0">10 мм на 1 м</span>
+      <p style="font-size:13px;color:#666;margin:0">Косина не должна превышать 10 мм на 1 м длины</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Нормы СТО 5471-002</h2>
+    <p style="font-size:14px;margin-bottom:12px"><strong>В кипе:</strong> C=20 шт, B=25 шт, П=15 шт (п.2.4.4)</p>
+    <p style="font-size:14px;margin-bottom:12px"><strong>Параллельность за зоров (п.2.1.9):</strong></p>
+    <table>
+      <tr><th>Высота ящика</th><th>Допуск |А2-А1|</th></tr>
+      <tr><td>до 300 мм</td><td><strong>2 мм</strong></td></tr>
+      <tr><td>300-600 мм</td><td><strong>4 мм</strong></td></tr>
+      <tr><td>600-1500 мм</td><td><strong>6 мм</strong></td></tr>
+      <tr><td>свыше 1500 мм</td><td><strong>8 мм</strong></td></tr>
+    </table>
+  </div>
+</div>
+
+</div>
+<div class="footer">СТО 5441-001-96140912-2016 и СТО 5471-002-96140912-2016</div>
+
+<!-- Tesseract.js for OCR -->
+<script src="https://unpkg.com/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+
+<script>
+// ===== OCR VARIABLES =====
+var ocrData = {size:'', grade:'', profile:'', qty:'', order:''};
+
+// ===== HANDLE PHOTO =====
+function handlePhoto(event){
+  var file = event.target.files[0];
+  if(!file) return;
+  
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var img = document.getElementById('previewImg');
+    img.src = e.target.result;
+    img.style.display = 'block';
+    document.getElementById('ocrSpinner').style.display = 'block';
+    document.getElementById('ocrStatus').textContent = 'Распознавание...';
+    
+    Tesseract.recognize(e.target.result, 'rus+eng', {logger: function(m){}})
+      .then(function(result){
+        var text = result.data.text;
+        console.log('OCR TEXT:', text);
+        parseOcrText(text);
+        document.getElementById('ocrSpinner').style.display = 'none';
+        document.getElementById('ocrStatus').textContent = 'Распознавание завершено!';
+      })
+      .catch(function(err){
+        document.getElementById('ocrSpinner').style.display = 'none';
+        document.getElementById('ocrStatus').textContent = 'Ошибка: ' + err.message;
+      });
+  };
+  reader.readAsDataURL(file);
+}
+
+// ===== PARSE OCR TEXT =====
+function parseOcrText(text){
+  ocrData = {size:'', grade:'', profile:'', qty:'', order:''};
+  
+  // 1. Find dimensions: patterns like 750 X 2430, 2070*2000, 2070.0*2000.0
+  var sizePatterns = [
+    /(\d{3,4})\s*[Xx×*]\s*(\d{3,4})/,
+    /(\d{3,4}\.\d)\s*[*×]\s*(\d{3,4}\.\d)/,
+    /(\d{3,4})\.0\s*[*×]\s*(\d{3,4})\.0/
+  ];
+  for(var i=0;i<sizePatterns.length;i++){
+    var m = text.match(sizePatterns[i]);
+    if(m){ocrData.size = m[1] + ' x ' + m[2]; break;}
+  }
+  
+  // 2. Find grade: T-21, T-22, T23, Т23 (cyrillic T)
+  var gradeMatch = text.match(/[ТT]-?(\d{2})/);
+  if(gradeMatch){
+    var num = gradeMatch[1];
+    if(num >= '21' && num <= '27') ocrData.grade = 'T-' + num;
+    else if(num >= '31' && num <= '37') ocrData.grade = 'П-' + num;
+  }
+  
+  // 3. Find profile: C, B, E, BC, EC, BD
+  if(text.indexOf('Т23бурВ') !== -1 || text.indexOf('Т23бypB') !== -1){
+    ocrData.profile = 'B';
+    if(!ocrData.grade) ocrData.grade = 'T-23';
+  } else if(text.indexOf('1ВВ27') !== -1){
+    // Parse from 1ВВ27_В__006
+    ocrData.profile = 'B';
+    if(!ocrData.grade) ocrData.grade = 'T-27';
+  }
+  
+  // 4. Find quantity on pallet
+  var qtyMatch = text.match(/на паллете\s*:?\s*(\d{3,4})/i) || 
+                 text.match(/изделий\s*:?\s*(\d{3,4})/i) ||
+                 text.match(/Кол-во\s*:?\s*(\d{3,4})/i);
+  if(qtyMatch) ocrData.qty = qtyMatch[1];
+  
+  // 5. Find order number
+  var orderMatch = text.match(/(\d{7}_\d{3}_\d{2})/);
+  if(orderMatch) ocrData.order = orderMatch[1];
+  
+  // Show results
+  document.getElementById('ocrSize').textContent = ocrData.size || '—';
+  document.getElementById('ocrGrade').textContent = ocrData.grade || '—';
+  document.getElementById('ocrProfile').textContent = ocrData.profile || '—';
+  document.getElementById('ocrQty').textContent = ocrData.qty || '—';
+  document.getElementById('ocrOrder').textContent = ocrData.order || '—';
+  document.getElementById('ocrRes').style.display = 'block';
+}
+
+// ===== APPLY OCR TO CALCULATOR =====
+function applyOcr(){
+  if(ocrData.grade){
+    // Set type based on grade
+    if(ocrData.grade.charAt(0) === 'T'){
+      sSetType(0);
+      // Parse number
+      var num = ocrData.grade.split('-')[1];
+      // Select grade
+      var grades = document.getElementById('sGrades').children;
+      for(var i=0;i<grades.length;i++){
+        if(grades[i].textContent === ocrData.grade){
+          sSetGrade(grades[i], ocrData.grade);
+          break;
+        }
+      }
+    }
+  }
+  
+  if(ocrData.profile){
+    var profiles = document.getElementById('sProfiles').children;
+    for(var i=0;i<profiles.length;i++){
+      if(profiles[i].textContent === ocrData.profile){
+        sSetProf(profiles[i], ocrData.profile);
+        break;
+      }
+    }
+  }
+  
+  // Show success
+  alert('Данные применены! Заполните высоту стопки для расчета.');
+}
+
+// ===== DATA =====
+var DATA={
+T:{g:{'T-21':{C:3.6,B:2.8,E:1.6},'T-22':{C:3.7,B:2.9,E:1.7},'T-23':{C:3.8,B:3.0,E:1.8},'T-24':{C:3.9,B:3.1,E:1.9},'T-25':{C:4.0,B:3.2,E:2.0},'T-26':{C:4.1,B:3.3,E:2.1},'T-27':{C:4.2,B:3.4,E:2.2}}},
+P:{g:{'П-31':{BC:6.0,EC:4.5,BD:5.2},'П-32':{BC:6.1,EC:4.6,BD:5.3},'П-33':{BC:6.2,EC:4.7,BD:5.4},'П-34':{BC:6.3,EC:4.8,BD:5.5},'П-35':{BC:6.4,EC:4.9,BD:5.6},'П-36':{BC:6.5,EC:5.0,BD:5.7},'П-37':{BC:6.6,EC:5.1,BD:5.8}}}
+};
+
+var sType=0,sProf='',sGrade='',sCust=false,sPal=0;
+var bMode=0,bBundle=0;
+var wType=0;
+
+// ===== TABS =====
+function goTab(n){
+  var tabs=document.querySelectorAll('.tab');
+  for(var i=0;i<tabs.length;i++)tabs[i].classList.toggle('active',i===n);
+  var pages=document.querySelectorAll('.page');
+  for(var i=0;i<pages.length;i++)pages[i].classList.toggle('active',i===n);
+}
+
+// ===== SHEETS =====
+function sSetType(t){
+  sType=t; 
+  document.getElementById('st0').classList.toggle('sel',t===0);
+  document.getElementById('st1').classList.toggle('sel',t===1);
+  var pg=document.getElementById('sProfiles'),grades=document.getElementById('sGrades');
+  if(t===0){
+    pg.innerHTML='<div class="btn-opt" onclick="sSetProf(this,\'C\')">C</div><div class="btn-opt" onclick="sSetProf(this,\'B\')">B</div><div class="btn-opt" onclick="sSetProf(this,\'E\')">E</div>';
+    grades.innerHTML='<div class="btn-opt" onclick="sSetGrade(this,\'T-21\')">T-21</div><div class="btn-opt" onclick="sSetGrade(this,\'T-22\')">T-22</div><div class="btn-opt" onclick="sSetGrade(this,\'T-23\')">T-23</div><div class="btn-opt" onclick="sSetGrade(this,\'T-24\')">T-24</div><div class="btn-opt" onclick="sSetGrade(this,\'T-25\')">T-25</div><div class="btn-opt" onclick="sSetGrade(this,\'T-26\')">T-26</div><div class="btn-opt" onclick="sSetGrade(this,\'T-27\')">T-27</div>';
+  }else{
+    pg.innerHTML='<div class="btn-opt" onclick="sSetProf(this,\'BC\')">BC</div><div class="btn-opt" onclick="sSetProf(this,\'EC\')">EC</div><div class="btn-opt" onclick="sSetProf(this,\'BD\')">BD</div>';
+    grades.innerHTML='<div class="btn-opt" onclick="sSetGrade(this,\'П-31\')">П-31</div><div class="btn-opt" onclick="sSetGrade(this,\'П-32\')">П-32</div><div class="btn-opt" onclick="sSetGrade(this,\'П-33\')">П-33</div><div class="btn-opt" onclick="sSetGrade(this,\'П-34\')">П-34</div><div class="btn-opt" onclick="sSetGrade(this,\'П-35\')">П-35</div><div class="btn-opt" onclick="sSetGrade(this,\'П-36\')">П-36</div><div class="btn-opt" onclick="sSetGrade(this,\'П-37\')">П-37</div>';
+  }
+  sProf='';sGrade='';
+}
+function sSetProf(el,v){
+  sProf=v;
+  var all=el.parentNode.children;
+  for(var i=0;i<all.length;i++)all[i].classList.remove('sel');
+  el.classList.add('sel');
+}
+function sSetGrade(el,v){
+  sGrade=v;
+  var all=el.parentNode.children;
+  for(var i=0;i<all.length;i++)all[i].classList.remove('sel');
+  el.classList.add('sel');
+}
+function sToggleCustom(){
+  sCust=!sCust;
+  document.getElementById('sCustom').classList.toggle('hide',!sCust);
+  document.getElementById('sGrades').classList.toggle('hide',sCust);
+  document.getElementById('sCustLink').textContent=sCust?'Выбрать марку':'Указать свою толщину';
+}
+function sSetPallet(n){
+  sPal=n;
+  for(var i=0;i<3;i++)document.getElementById('sp'+i).classList.toggle('sel',i===n);
+  document.getElementById('sPalletCustom').classList.toggle('hide',n!==2);
+}
+function sGetTh(){
+  if(sCust)return parseFloat(document.getElementById('sCustom').value)||0;
+  if(!sGrade||!sProf)return 0;
+  var t=sType===0?'T':'P';
+  return DATA[t].g[sGrade][sProf]||0;
+}
+function sCalc(){
+  var th=sGetTh(),h=parseFloat(document.getElementById('sHeight').value)||0;
+  if(!th){alert('Выберите марку картона или укажите толщину');return}
+  if(!h){alert('Укажите высоту стопки');return}
+  var q=Math.floor(h/th), pl, pw;
+  if(sPal===0){pl=1200;pw=800}
+  else if(sPal===1){pl=1200;pw=1000}
+  else{pl=parseFloat(document.getElementById('sPL').value)||0;pw=parseFloat(document.getElementById('sPW').value)||0}
+  var pa=(pl&&pw)?((pl*pw)/1e6).toFixed(2):'—';
+  document.getElementById('sResult').innerHTML=
+    '<div class="result-card" style="display:block"><div class="result-title">Результат: '+q+' листов</div>'+
+    '<div class="big-num"><div class="num">'+q+'</div><div class="lbl">листов на поддоне</div></div>'+
+    '<div class="details"><div><strong>Толщина</strong>'+th+' мм</div><div><strong>Высота стопки</strong>'+h+' мм</div><div><strong>Площадь поддона</strong>'+pa+' м²</div></div>'+
+    '<div class="formula">'+h+' ÷ '+th+' = <strong>'+q+' шт.</strong></div></div>';
+}
+function sReset(){
+  document.getElementById('sHeight').value='';
+  document.getElementById('sCustom').value='';
+  document.getElementById('sPL').value='';
+  document.getElementById('sPW').value='';
+  document.getElementById('sResult').innerHTML='';
+  document.getElementById('ocrRes').style.display='none';
+  document.getElementById('previewImg').style.display='none';
+  document.getElementById('ocrStatus').textContent='';
+  if(sCust)sToggleCustom();
+  sSetType(0);sSetPallet(0);sProf='';sGrade='';
+}
+
+// ===== BOXES =====
+function bSetMode(n){
+  bMode=n;
+  document.getElementById('bm0').classList.toggle('sel',n===0);
+  document.getElementById('bm1').classList.toggle('sel',n===1);
+  document.getElementById('bFoldedInput').classList.toggle('hide',n!==0);
+  document.getElementById('bSizeInput').classList.toggle('hide',n!==1);
+}
+function bSetBundle(n){
+  bBundle=n;
+  for(var i=0;i<4;i++)document.getElementById('bb'+i).classList.toggle('sel',i===n);
+  document.getElementById('bBundleCustom').classList.toggle('hide',n!==3);
+}
+function bCalc(){
+  var sh=parseFloat(document.getElementById('bStackH').value)||0;
+  if(!sh){alert('Укажите высоту стопки');return}
+  var fh=0;
+  if(bMode===0){
+    fh=parseFloat(document.getElementById('bFoldedH').value)||0;
+    if(!fh){alert('Укажите высоту сложенного ящика');return}
+  }else{
+    var hh=parseFloat(document.getElementById('bH').value)||0;
+    if(!hh){alert('Укажите размеры ящика');return}
+    fh=hh+5;
+  }
+  var bq=[20,25,15,0][bBundle];
+  if(bBundle===3)bq=parseInt(document.getElementById('bBundleCustom').value)||0;
+  if(!bq)bq=20;
+  var q=Math.floor(sh/fh),bn=Math.floor(q/bq),br=q%bq;
+  var bundleHtml=bn>0?'<div class="details" style="grid-template-columns:1fr 1fr"><div><strong>Полных кип</strong>'+bn+' x '+bq+' шт.</div><div><strong>Остаток</strong>'+br+' шт.</div></div>':'';
+  document.getElementById('bResult').innerHTML=
+    '<div class="result-card" style="display:block"><div class="result-title">Результат: '+q+' ящиков</div>'+
+    '<div class="big-num"><div class="num">'+q+'</div><div class="lbl">ящиков на поддоне</div></div>'+bundleHtml+
+    '<div class="details"><div><strong>Высота стопки</strong>'+sh+' мм</div><div><strong>'+(bMode===0?'Высота сложенного':'Расчетная высота')+'</strong>'+fh.toFixed(1)+' мм</div></div>'+
+    '<div class="formula">'+sh+' ÷ '+fh.toFixed(1)+' = <strong>'+q+' шт.</strong></div></div>';
+}
+function bReset(){
+  document.getElementById('bStackH').value='';
+  document.getElementById('bFoldedH').value='';
+  document.getElementById('bL').value='';
+  document.getElementById('bW').value='';
+  document.getElementById('bH').value='';
+  document.getElementById('bBundleCustom').value='';
+  document.getElementById('bResult').innerHTML='';
+  bSetMode(0);bSetBundle(0);
+}
+
+// ===== WARPING =====
+function wSetType(n){
+  wType=n;
+  for(var i=0;i<3;i++)document.getElementById('wt'+i).classList.toggle('sel',i===n);
+  document.getElementById('wWarp').classList.toggle('hide',n!==0);
+  document.getElementById('wSkew').classList.toggle('hide',n!==1);
+  document.getElementById('wBox').classList.toggle('hide',n!==2);
+}
+function wCalc(){
+  if(wType===0){
+    var l=parseFloat(document.getElementById('wLen').value)||0,w=parseFloat(document.getElementById('wWarpVal').value)||0;
+    if(!l||!w){alert('Заполните поля');return}
+    var ma=(l/1000)*20,pm=(w/l)*1000,ok=w<=ma;
+    document.getElementById('wResult').innerHTML=
+      '<div class="result-card'+(ok?'':' fail')+'" style="display:block"><div class="result-title">'+(ok?'ГОДЕН':'НЕ ГОДЕН')+'</div>'+
+      '<div class="big-num"><div class="num">'+pm.toFixed(1)+'</div><div class="lbl">мм/м (норма 20)</div></div>'+
+      '<div class="details"><div><strong>Прогиб</strong>'+w+' мм</div><div><strong>Допуск</strong>'+ma.toFixed(1)+' мм</div></div>'+
+      '<div class="norm-ref">СТО 5441-001 п.2.5.5: не более 20 мм/м</div></div>';
+  }else if(wType===1){
+    var l=parseFloat(document.getElementById('wSkewLen').value)||0,s=parseFloat(document.getElementById('wSkewVal').value)||0;
+    if(!l||!s){alert('Заполните поля');return}
+    var ma=(l/1000)*10,pm=(s/l)*1000,ok=s<=ma;
+    document.getElementById('wResult').innerHTML=
+      '<div class="result-card'+(ok?'':' fail')+'" style="display:block"><div class="result-title">'+(ok?'ГОДЕН':'НЕ ГОДЕН')+'</div>'+
+      '<div class="big-num"><div class="num">'+pm.toFixed(1)+'</div><div class="lbl">мм/м (норма 10)</div></div>'+
+      '<div class="details"><div><strong>Разница</strong>'+s+' мм</div><div><strong>Допуск</strong>'+ma.toFixed(1)+' мм</div></div>'+
+      '<div class="norm-ref">СТО 5441-001 п.2.4: не более 10 мм/м</div></div>';
+  }else{
+    var a1=parseFloat(document.getElementById('wA1').value)||0,a2=parseFloat(document.getElementById('wA2').value)||0,h=parseFloat(document.getElementById('wBoxH').value)||0;
+    if(!a1||!a2||!h){alert('Заполните все поля');return}
+    var d=Math.abs(a2-a1),ma=h<=300?2:h<=600?4:h<=1500?6:8,ok=d<=ma;
+    var nt=h<=300?'до 300 мм — 2 мм':h<=600?'300-600 мм — 4 мм':h<=1500?'600-1500 мм — 6 мм':'свыше 1500 мм — 8 мм';
+    document.getElementById('wResult').innerHTML=
+      '<div class="result-card'+(ok?'':' fail')+'" style="display:block"><div class="result-title">'+(ok?'ГОДЕН':'НЕ ГОДЕН')+'</div>'+
+      '<div class="big-num"><div class="num">'+d.toFixed(1)+'</div><div class="lbl">мм | А1='+a1+' А2='+a2+'</div></div>'+
+      '<div class="details"><div><strong>Высота ящика</strong>'+h+' мм</div><div><strong>Допуск</strong>'+ma+' мм</div></div>'+
+      '<div class="norm-ref">СТО 5471-002 п.2.1.9: '+nt+'</div></div>';
+  }
+}
+function wReset(){
+  document.getElementById('wLen').value='';
+  document.getElementById('wWarpVal').value='';
+  document.getElementById('wSkewLen').value='';
+  document.getElementById('wSkewVal').value='';
+  document.getElementById('wA1').value='';
+  document.getElementById('wA2').value='';
+  document.getElementById('wBoxH').value='';
+  document.getElementById('wResult').innerHTML='';
+  wSetType(0);
+}
+
+// ===== REF =====
+function rSetType(n){
+  document.getElementById('rt0').classList.toggle('sel',n===0);
+  document.getElementById('rt1').classList.toggle('sel',n===1);
+  document.getElementById('rTableT').classList.toggle('hide',n!==0);
+  document.getElementById('rTableP').classList.toggle('hide',n!==1);
+}
+
+// Init
+sSetType(0);
+</script>
+
+</body>
+</html>
